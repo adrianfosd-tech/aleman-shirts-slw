@@ -1,0 +1,220 @@
+[
+  {
+    "id": 1,
+    "nombre": "Camiseta Negra",
+    "imagen": "https://via.placeholder.com/200x200?text=Camiseta+Negra",
+    "disenos": [
+      "https://via.placeholder.com/50x50/FF0000?text=1",
+      "https://via.placeholder.com/50x50/00FF00?text=2",
+      "https://via.placeholder.com/50x50/0000FF?text=3"
+    ]
+  },
+  {
+    "id": 2,
+    "nombre": "Camiseta Blanca",
+    "imagen": "https://via.placeholder.com/200x200?text=Camiseta+Blanca",
+    "disenos": [
+      "https://via.placeholder.com/50x50/FFFF00?text=A",
+      "https://via.placeholder.com/50x50/FF00FF?text=B",
+      "https://via.placeholder.com/50x50/00FFFF?text=C"
+    ]
+  }
+]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tienda de Camisetas</title>
+<style>
+body { font-family: Arial; margin:0; padding:0; background:#f5f5f5; }
+header { background:#4CAF50; color:white; padding:20px; text-align:center; }
+.productos { display:flex; flex-wrap:wrap; justify-content:center; padding:20px; gap:20px; }
+.producto { background:white; padding:15px; border-radius:15px; box-shadow:0 4px 10px rgba(0,0,0,0.2); width:250px; text-align:center; transition:0.2s; }
+.producto:hover { transform:scale(1.05); }
+.producto img { width:100%; border-radius:15px; }
+.precio-oferta { font-weight:bold; color:#e53935; font-size:16px; }
+button { background:#4CAF50; color:white; border:none; padding:10px; margin-top:10px; border-radius:5px; width:100%; cursor:pointer; }
+button:hover { background:#45a049; }
+select { padding:5px; margin-top:10px; border-radius:5px; width:100%; }
+.disenos { display:flex; justify-content:center; margin-top:10px; flex-wrap:wrap; gap:5px; }
+.diseno { border:2px solid transparent; cursor:pointer; width:50px; height:50px; border-radius:5px; transition:0.2s; }
+.diseno.selected { border:2px solid #4CAF50; }
+#carrito { position:fixed; top:10px; right:10px; background:white; padding:15px; border-radius:10px; box-shadow:0 4px 10px rgba(0,0,0,0.2); max-width:320px; max-height:80vh; overflow:auto; }
+#pago { display:none; margin-top:10px; padding:10px; background:#e8f5e9; border-radius:5px; text-align:center; font-size:14px; }
+@media(max-width:768px){ .productos{flex-direction:column; align-items:center;} #carrito{position:static; max-width:95%; margin:10px auto;} }
+</style>
+</head>
+<body>
+<header>
+<h1>Tienda de Camisetas Personalizadas</h1>
+</header>
+
+<div id="carrito">
+<h3>Carrito</h3>
+<ul id="listaCarrito"></ul>
+<strong>Total: $<span id="total">0</span></strong>
+<br>
+<button onclick="mostrarPago()">Completa tu compra</button>
+<div id="pago">
+<p>Transfiere a la siguiente cuenta:</p>
+<p><strong>Cuenta:</strong> 1234567890</p>
+<p><strong>Clave:</strong> ABCD1234</p>
+</div>
+</div>
+
+<div class="productos" id="productos"></div>
+
+<script>
+let productos = [];
+const carrito = [];
+const listaCarrito = document.getElementById('listaCarrito');
+const totalSpan = document.getElementById('total');
+const productosDiv = document.getElementById('productos');
+const seleccionados = {};
+
+async function cargarProductos(){
+  const res = await fetch('diseños.json');
+  productos = await res.json();
+  mostrarProductos();
+}
+
+function mostrarProductos(){
+  productosDiv.innerHTML = '';
+  productos.forEach(producto => {
+    const div = document.createElement('div');
+    div.className = 'producto';
+    div.innerHTML = `
+      <img src="${producto.imagen}" alt="${producto.nombre}">
+      <h4>${producto.nombre}</h4>
+      <p><span class="precio-oferta">Precio: $400</span></p>
+      <label for="talla${producto.id}">Talla:</label>
+      <select id="talla${producto.id}">
+        <option value="CH">CH</option>
+        <option value="M">M</option>
+        <option value="G">G</option>
+        <option value="GDE">GDE</option>
+      </select>
+      <div class="disenos" id="disenos${producto.id}">
+        ${producto.disenos.map((d,i)=>`<img src="${d}" class="diseno" id="diseno${producto.id}-${i}" onclick="seleccionarDiseno(${producto.id},${i})">`).join('')}
+      </div>
+      <button onclick="agregarAlCarrito(${producto.id})">Agregar al carrito</button>
+    `;
+    productosDiv.appendChild(div);
+  });
+}
+
+function seleccionarDiseno(productoId,index){
+  const disenos = document.querySelectorAll(`#disenos${productoId} .diseno`);
+  disenos.forEach(d=>d.classList.remove('selected'));
+  document.getElementById(`diseno${productoId}-${index}`).classList.add('selected');
+  seleccionados[productoId]=index;
+}
+
+function agregarAlCarrito(id){
+  const producto = productos.find(p=>p.id===id);
+  const talla = document.getElementById(`talla${id}`).value;
+  const disenoIndex = seleccionados[id]!==undefined?seleccionados[id]:0;
+  const diseno = producto.disenos[disenoIndex];
+  carrito.push({...producto, talla, diseno});
+  actualizarCarrito();
+}
+
+function actualizarCarrito(){
+  listaCarrito.innerHTML='';
+  let total=0;
+  carrito.forEach((item,index)=>{
+    let precio=400;
+    if(index===1) precio=350;
+    else if(index>=2) precio=300;
+    const li=document.createElement('li');
+    li.innerHTML=`${item.nombre} - Talla: ${item.talla} <br><img src="${item.diseno}" width="30"> - $${precio}`;
+    listaCarrito.appendChild(li);
+    total+=precio;
+  });
+  totalSpan.textContent=total;
+}
+
+function mostrarPago(){
+  const pagoDiv=document.getElementById('pago');
+  pagoDiv.style.display='block';
+  window.scrollTo({top:document.body.scrollHeight, behavior:'smooth'});
+}
+
+cargarProductos();
+</script>
+</body>
+</html>
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin - Diseños</title>
+<style>
+body{font-family:Arial;padding:20px;background:#f5f5f5;}
+input,button{padding:5px;margin:5px 0;}
+.producto{background:white;padding:10px;margin-bottom:10px;border-radius:5px;box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+.disenos img{width:50px;margin-right:5px;cursor:pointer;border:2px solid transparent;border-radius:5px;}
+</style>
+</head>
+<body>
+<h1>Panel de Administración</h1>
+<div id="productos"></div>
+<h2>Agregar Nuevo Producto</h2>
+<input type="text" id="nombre" placeholder="Nombre del producto"><br>
+<input type="text" id="imagen" placeholder="URL de la imagen principal"><br>
+<button onclick="agregarProducto()">Agregar Producto</button>
+
+<script>
+let productos=[];
+async function cargarProductos(){
+  const res = await fetch('diseños.json');
+  productos = await res.json();
+  mostrarProductos();
+}
+
+function mostrarProductos(){
+  const cont=document.getElementById('productos');
+  cont.innerHTML='';
+  productos.forEach((p,index)=>{
+    const div=document.createElement('div');
+    div.className='producto';
+    div.innerHTML=`
+      <strong>${p.nombre}</strong><br>
+      <img src="${p.imagen}" width="100"><br>
+      Diseños:<div class="disenos">${p.disenos.map(d=>`<img src="${d}">`).join('')}</div>
+      <button onclick="agregarDiseno(${index})">Agregar Diseño</button>
+    `;
+    cont.appendChild(div);
+  });
+}
+
+function agregarProducto(){
+  const nombre=document.getElementById('nombre').value;
+  const imagen=document.getElementById('imagen').value;
+  if(nombre && imagen){
+    productos.push({id:Date.now(), nombre, imagen, disenos:[]});
+    mostrarProductos();
+    guardarProductos();
+  }
+}
+
+function agregarDiseno(index){
+  const url=prompt("URL del diseño:");
+  if(url){
+    productos[index].disenos.push(url);
+    mostrarProductos();
+    guardarProductos();
+  }
+}
+
+function guardarProductos(){
+  console.log("Productos actualizados:",productos);
+  alert("En GitHub Pages los cambios deben subirse a diseños.json para reflejarse públicamente.");
+}
+
+cargarProductos();
+</script>
+</body>
+</html>
